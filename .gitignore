@@ -1,0 +1,26 @@
+# Secrets — never commit these (this repo is public; see skills/security-audit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+*credentials*.json
+cloudflared/
+.tunnel-token
+*.token
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Local tooling state
+__pycache__/
+*.log
