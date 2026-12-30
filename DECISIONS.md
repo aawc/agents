@@ -117,3 +117,43 @@ Decision, and Consequences.
 - **Consequences:** Installing/updating skills is one command;
   validation runs before every commit that touches a skill. Both
   scripts are POSIX `sh` with no dependencies beyond coreutils.
+
+## D-008 — 2026-12-30T23:36Z — Skill quality is measured: `scripts/score.sh` (0–100)
+
+- **Status:** Accepted
+- **Context:** The user asked for a framework to measure skill
+  improvements, with before/after scores in every commit. Prose
+  reviews are not reproducible; a deterministic script is, and its
+  dimensions can be taken from this repo's own definition of a good
+  skill (AGENTS.md rule 6).
+- **Decision:** `scripts/score.sh` scores every `skills/*/SKILL.md`
+  0–100 across eight dimensions: format (10), description (10),
+  triggers (10), checklist (20), failure-modes (15), done-when (15),
+  concreteness (10), size (10). POSIX `sh` + `awk`, no dependencies;
+  `scripts/score.sh <skill>` prints per-dimension detail. The score
+  is a proxy, not a goal: the size dimension stops paying past 150
+  lines and the done-when/concreteness dimensions only pay for
+  bullets that contain real code, so padding is self-defeating.
+- **Consequences:** Improvement passes and reviews have numbers to
+  compare, and commit bodies show what moved. Trade-off: any metric
+  can be gamed, so reviewers still read diffs, and a score decrease
+  requires explicit justification in the commit body.
+
+## D-009 — 2026-12-30T23:36Z — Measured improvement workflow: expert subagent per skill; scores in commit bodies
+
+- **Status:** Accepted
+- **Context:** The user asked that improvements be suggested and
+  implemented by a subagent that is an expert in each skill's domain,
+  and that all commits in this directory include before/after
+  scores going forward.
+- **Decision:** Skill improvement passes run one domain-expert
+  subagent per skill, each with a disjoint write scope (exactly one
+  `skills/<name>/SKILL.md`). Every commit that changes a skill
+  includes the `scripts/score.sh` before/after totals in its body
+  (dimension deltas when useful); never commit a score decrease
+  without an explicit justification. `AGENTS.md` encodes this as a
+  hard rule.
+- **Consequences:** Each skill improves under focused domain
+  expertise, and history shows what changed and by how much.
+  Trade-off: longer commit messages; scores add noise for readers
+  who only want the diff.

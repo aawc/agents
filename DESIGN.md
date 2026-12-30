@@ -69,6 +69,10 @@ elsewhere.
   gives agent rules, DECISIONS.md logs major decisions with timestamps.
 - Commits are atomic: one logical change per commit (scaffolding,
   each skill, scripts, docs).
+- Quality is measured: `scripts/score.sh` scores skills 0–100
+  (D-008); skill-changing commits carry before/after scores, and
+  improvement passes use one domain-expert subagent per skill
+  (D-009).
 
 ## Tooling
 
@@ -76,6 +80,15 @@ elsewhere.
   frontmatter present, `name` matches the directory, name matches
   `^[a-z0-9]+(-[a-z0-9]+)*$` and is 1–64 chars, `description` is
   1–1024 chars.
+- `scripts/score.sh [skill]` — deterministic 0–100 quality score per
+  skill across eight dimensions (format, description, triggers,
+  checklist, failure modes, done-when, concreteness, size). Exists
+  so improvement passes are measurable: every skill-changing commit
+  carries before/after scores in its body (D-008/D-009). Dimensions
+  mirror AGENTS.md's definition of a good skill; anti-gaming is
+  built in — full size marks stop at 150 lines, and the
+  done-when/concreteness dimensions only pay for bullets that
+  contain real code. POSIX `sh` + `awk`, no dependencies.
 - `scripts/install.sh [--dry-run] [target]` — creates symlinks in
   `target` (default `~/.agents/skills`). Idempotent: re-running is a
   no-op for already-linked skills; refuses to overwrite anything that
@@ -90,3 +103,6 @@ elsewhere.
 3. Never commit secrets; never copy skill files into `~/.agents/skills/`
    by hand — use `scripts/install.sh`.
 4. Keep commits atomic and descriptive.
+5. Run `scripts/score.sh` before and after any skill edit; put the
+   before/after totals in the commit body. Never commit a score drop
+   without saying why.

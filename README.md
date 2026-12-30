@@ -53,12 +53,39 @@ It checks that every skill's frontmatter is present, that `name`
 matches its directory and the Zed naming rules, and that
 `description` is within the 1–1024 character limit.
 
+## Score
+
+`scripts/score.sh` gives every skill a deterministic 0–100 quality
+score, so improvements can be measured instead of guessed:
+
+```sh
+scripts/score.sh                           # all skills + repo average
+scripts/score.sh docker-compose-lifecycle  # per-dimension detail
+```
+
+| Dimension | Pts | Full marks require |
+|---|---|---|
+| format | 10 | frontmatter passes the `validate.sh` rules |
+| description | 10 | ≥80 chars, trigger phrasing, a digit, a path |
+| triggers | 10 | `## When to use` with ≥6 bullets |
+| checklist | 20 | ≥7 numbered steps, ≥7 code blocks, every step carries code |
+| failure-modes | 15 | table with ≥8 rows |
+| done-when | 15 | ≥6 bullets, all containing a command or path |
+| concreteness | 10 | ≥40 inline code spans |
+| size | 10 | 30–150 lines (small-skill guardrail) |
+
+Every commit that changes a skill carries the before/after score in
+its body (see `DECISIONS.md` D-008/D-009). The score is a proxy, not
+a goal: padding bullets to game it costs `size` and concreteness
+points — tighten prose instead.
+
 ## Repository layout
 
 ```
 skills/<name>/SKILL.md   # the skills (canonical source)
 scripts/install.sh       # symlink skills into a Zed skills directory
 scripts/validate.sh      # validate SKILL.md frontmatter
+scripts/score.sh         # score SKILL.md quality 0–100
 DESIGN.md                # why the repo is shaped this way
 DECISIONS.md             # timestamped decision log
 AGENTS.md                # operating rules for agents working in this repo
@@ -71,9 +98,11 @@ LICENSE                  # MIT
    the directory) with `name`/`description` frontmatter, triggers, and
    a checklist.
 2. Run `scripts/validate.sh` and fix any failures.
-3. Update the skills table above, `DESIGN.md` if layout/workflow
+3. Run `scripts/score.sh`; for edits, record the before/after totals
+   in the commit body (see `DECISIONS.md` D-008/D-009).
+4. Update the skills table above, `DESIGN.md` if layout/workflow
    changes, and add a `DECISIONS.md` entry for major decisions.
-4. Commit atomically: one skill (plus its doc updates) per commit.
+5. Commit atomically: one skill (plus its doc updates) per commit.
 
 See `AGENTS.md` for the full rules and `DECISIONS.md` for the history
 of decisions behind this layout.

@@ -13,7 +13,8 @@ Zed agent skills; its contents will be published to GitHub.
   `DECISIONS.md` = timestamped decision log. This file = agent rules.
 - `scripts/install.sh` symlinks skills into `~/.agents/skills/` or a
   project's `.agents/skills/`. `scripts/validate.sh` checks skill
-  frontmatter.
+  frontmatter. `scripts/score.sh` scores each skill 0–100 so changes
+  can be measured.
 
 ## Hard rules
 
@@ -49,6 +50,12 @@ Zed agent skills; its contents will be published to GitHub.
    failure modes + done criteria in one `SKILL.md`. Prefer concrete
    commands and file paths over prose. If a skill needs supporting
    files, record the decision in `DECISIONS.md` first.
+7. **Measure every skill change.** Run `scripts/score.sh` before and
+   after any skill edit; put the before/after totals in the commit
+   body. Never commit a score decrease without an explicit
+   justification in the message. Improvement passes use one
+   domain-expert subagent per skill, each scoped to exactly one
+   `SKILL.md` (D-009).
 
 ## Adding a skill
 
@@ -69,10 +76,12 @@ Zed agent skills; its contents will be published to GitHub.
 1. Read the current `SKILL.md` fully before editing.
 2. Preserve the section structure unless there is a reason to change
    it; keep `description` specific to the (possibly new) triggers.
-3. Run `scripts/validate.sh`.
-4. If triggers, scope, or workflow changed: update `README.md`'s
+3. Record the baseline: `scripts/score.sh <skill>`.
+4. Run `scripts/validate.sh` and re-score after editing.
+5. If triggers, scope, or workflow changed: update `README.md`'s
    table row and add a `DECISIONS.md` entry.
-5. Commit atomically with a message that says what changed and why.
+6. Commit atomically with a message that says what changed and why,
+   including the before/after score.
 
 ## Current skills
 
@@ -87,6 +96,8 @@ Zed agent skills; its contents will be published to GitHub.
 ## Validation checklist (before declaring done)
 
 - [ ] `scripts/validate.sh` passes for all skills
+- [ ] `scripts/score.sh` before/after totals in the commit body; no
+  unexplained score drops
 - [ ] `git status` shows only intended files; no secrets staged
 - [ ] README/DESIGN/AGENTS/DECISIONS agree with the change
 - [ ] Commit(s) are atomic with descriptive messages
