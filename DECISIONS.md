@@ -179,3 +179,22 @@ Decision, and Consequences.
   no longer strictly one-file-per-skill; the score still measures
   only `SKILL.md`, so supporting files must stay optional reading,
   not required steps.
+
+## D-011 — 2026-12-31T01:22Z — Add using-git-worktrees skill
+
+- **Status:** Accepted
+- **Context:** The user added a seventh skill, `using-git-worktrees`
+  — ensure feature work happens in an isolated workspace: detect
+  existing isolation first (linked worktree vs. submodule), prefer
+  the harness's native worktree tools, fall back to manual
+  `git worktree add` only when no native tool exists, verify the
+  worktree directory is git-ignored, and establish a clean test
+  baseline before starting work. Single `SKILL.md`, no supporting
+  files.
+- **Decision:** Accept the skill; a domain-expert improvement pass
+  follows (D-009) to bring it into the repo section format and
+  under the 150-line size cap.
+- **Consequences:** The repo now covers workspace isolation for
+  feature work. The skill deliberately references harness-native
+  tools (e.g. `EnterWorktree`), which are Zed-specific — appropriate
+  for a Zed skills repo.

@@ -19,6 +19,7 @@ source of truth and no copy drift.
 | [`github-pages-jekyll`](skills/github-pages-jekyll/SKILL.md) | Build and maintain a Jekyll site on GitHub Pages | Editing `_config.yml`/`Gemfile`/layouts/posts, local-vs-Pages build differences, `baseurl` problems, raw Markdown/Liquid output, missing posts |
 | [`pages-deploy-troubleshooting`](skills/pages-deploy-troubleshooting/SKILL.md) | Diagnose stale/out-of-sync Pages deploys | Site not updating after push, `gh-pages` drift vs. Actions deploys, failed deploy workflows, green-but-stale deploys, custom-domain 404s |
 | [`test-driven-development`](skills/test-driven-development/SKILL.md) | Build features and fix bugs test-first with the red → green loop | Building features or fixing bugs test-first, "red-green-refactor", writing integration tests, deciding what to mock |
+| [`using-git-worktrees`](skills/using-git-worktrees/SKILL.md) | Isolate feature work in a git worktree — native tools first, git fallback | Starting feature work that needs isolation, executing implementation plans, checking whether you're already in a worktree, picking a worktree directory |
 
 ## Install
 

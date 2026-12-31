@@ -8,11 +8,12 @@ every major decision with a timestamp.
 
 ## Goal
 
-Create the agent skills the user asked for (five initially, D-002; a
-sixth added later, D-010), in a form that can be published to a public
-GitHub repo, while keeping the skills themselves small, trigger-driven,
-and checklist-driven (`SKILL.md` with YAML frontmatter, triggers, and
-checklists; some skills carry supporting files, D-010).
+Create the agent skills the user asked for (five initially, D-002;
+added to over time — D-010, D-011), in a form that can be published
+to a public GitHub repo, while keeping the skills themselves small,
+trigger-driven, and checklist-driven (`SKILL.md` with YAML
+frontmatter, triggers, and checklists; some skills carry supporting
+files, D-010).
 
 ## Constraints and assumptions
 
@@ -48,6 +49,7 @@ agents/                       (repo root)
 │   ├── security-audit/SKILL.md
 │   ├── github-pages-jekyll/SKILL.md
 │   ├── pages-deploy-troubleshooting/SKILL.md
+│   ├── using-git-worktrees/SKILL.md
 │   └── test-driven-development/   # first skill with supporting files
 │       ├── SKILL.md               # entry point Zed loads
 │       ├── mocking.md             # when/how to mock (linked from SKILL.md)

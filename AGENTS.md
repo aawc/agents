@@ -93,6 +93,7 @@ Zed agent skills; its contents will be published to GitHub.
 | `github-pages-jekyll` | Jekyll builds on GitHub Pages (safe mode, `baseurl`) |
 | `pages-deploy-troubleshooting` | Stale/out-of-sync Pages deploys; one deploy mechanism |
 | `test-driven-development` | Test-first red → green loop; tests worth keeping |
+| `using-git-worktrees` | Isolated workspaces: native tools first, git worktree fallback |
 
 ## Validation checklist (before declaring done)
 
