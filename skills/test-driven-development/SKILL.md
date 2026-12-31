@@ -1,39 +1,150 @@
 ---
 name: test-driven-development
-description: Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.
+description: Use when building features or fixing bugs test-first, when the user mentions red-green-refactor or asks for tests before code, when writing integration tests through public interfaces, when deciding which seams to test or what to mock, or when existing tests break on every refactor. Covers the red → green loop in vertical slices, running 1 test at a time (pytest/jest/vitest/cargo test/go test), with examples in tests.md/mocking.md.
 ---
 
 # Test-Driven Development
 
-TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop. Every section applies on every cycle: consult them before and during the loop, not after.
+TDD is the red → green loop; this skill makes it produce tests worth
+keeping: what a good test is, where tests go, the anti-patterns, and
+the rules of the loop. Consult every section before and during each
+cycle, not after. Read `GLOSSARY.md` (if present) so test names match
+the project's domain language; respect ADRs in the area you touch.
 
-When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you're touching.
+## When to use
 
-## What a good test is
+- User wants a feature or bug fix built test-first, or says "TDD".
+- User mentions `red-green-refactor` or asks for tests before the code exists.
+- Deciding where tests go: which public interfaces (seams) get tests.
+- Deciding what to mock — APIs, databases, time ([mocking.md](mocking.md)).
+- Writing integration tests through real interfaces ([tests.md](tests.md)).
+- Existing tests break on every refactor though behavior is unchanged.
+- Suite green but the feature is broken (mock drift).
+- About to write many tests for an unbuilt feature (horizontal slicing).
 
-Tests verify behavior through public interfaces, not implementation details. Code can change entirely; tests shouldn't. A good test reads like a specification: "user can checkout with valid cart" tells you exactly what capability exists, and it survives refactors because it doesn't care about internal structure.
+## Principles
 
-See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking guidelines.
+- **Test through public interfaces, not implementation details.** A
+  seam is the public boundary where you observe behavior without
+  reaching inside; code can change entirely, tests shouldn't.
+- **Test only at pre-agreed seams.** Write them down, confirm them
+  with the user; no test at an unconfirmed seam. Agreement up front
+  lands effort on critical paths and complex logic, not every edge.
+- **Work in vertical slices.** One test → one implementation →
+  repeat; each test a tracer bullet responding to what the last
+  cycle taught. Bulk tests written first verify imagined behavior.
+- **Red before green.** Failing test first, then only enough code
+  to pass it — no anticipated tests, no speculative features.
+- **Independent sources of truth.** Expected values: a known-good
+  literal, worked example, or the spec — never recomputed the way
+  the code does. Mock behavior: a recorded response, docs, or a
+  contract test; mocks at system boundaries only (`mocking.md`).
+- **Refactoring is not part of the loop.** It belongs to the review
+  stage after green, with the passing suite as the safety net.
+- **Interface shape in question?** Settle depth, seam placement,
+  and exposure with the user before writing tests against it.
 
-## Seams: where tests go
+## Checklist
 
-A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
+### 1. Agree the seams
 
-**Test only at pre-agreed seams.** Before writing any test, write down the seams under test and confirm them with the user. No test is written at an unconfirmed seam. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
+Write down each proposed seam with a one-line note on what it
+catches and what it misses; confirm the list with the user.
 
-Ask: "What's the public interface, and which seams should we test?" Give each proposed seam a one-line note on what it catches and what it misses.
+```
+seam: Cart.checkout()  catches: totals, payment refusal  misses: shipping
+seam: OrderRepo.add()  catches: persistence              misses: validation
+```
 
-When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), call the Skill tool with "codebase-design" for the vocabulary. It is the shared source of the module, interface, depth, seam, adapter, leverage and locality terms, and it is a reference to consult, not a session to run.
+### 2. Write one failing test at the seam
 
-## Anti-patterns
+Name it for the behavior it specifies, not the method it calls
+(`user_can_checkout`, not `checkout_calls_payment_service`).
 
-- **Implementation-coupled**: mocks internal collaborators, tests private methods, or verifies through a side channel (querying the database instead of using the interface). The tell: the test breaks when you refactor but behavior hasn't changed.
-- **Tautological**: the assertion recomputes the expected value the way the code does (`expect(add(a, b)).toBe(a + b)`, a snapshot derived by hand the same way, a constant asserted equal to itself), so it passes by construction and can never disagree with the code. Expected values must come from an independent source of truth: a known-good literal, a worked example, the spec.
-- **Mock drift**: a boundary mock returns, raises or writes something the real dependency never would, so the test passes against behaviour that doesn't exist. Take the mock's behaviour from an independent source of truth too: a recorded response, the dependency's docs or types, a contract test.
-- **Horizontal slicing**: writing all tests first, then all implementation. Bulk tests verify _imagined_ behavior: you test the _shape_ of things rather than user-facing behavior, the tests go insensitive to real changes, and you commit to test structure before understanding the implementation. Work in **vertical slices** instead: one test → one implementation → repeat, each test a **tracer bullet** that responds to what the last cycle taught you.
+```
+"user can checkout with valid cart"   jest / vitest
+TestUserCanCheckoutWithValidCart      go test
+user_can_checkout_with_valid_cart     pytest / cargo test
+```
 
-## Rules of the loop
+### 3. Confirm red — for the right reason
 
-- **Red before green.** Write the failing test first, then only enough code to pass it. Don't anticipate future tests or add speculative features.
-- **One slice at a time.** One seam, one test, one minimal implementation per cycle.
-- **Refactoring is not part of the loop.** It belongs to the review stage (see the `code-review` skill), not the red → green implementation cycle.
+Run only the new test: it must run (not "no tests matched") and
+fail on the assertion, not on setup or a harness error.
+
+```
+pytest -x -k user_can_checkout            # or tests/test_cart.py::test_name
+npm t -- -t "user can checkout"           # jest / vitest
+cargo test user_can_checkout              # substring match on test name
+go test -run TestUserCanCheckout ./...
+```
+
+### 4. Write the minimal code to pass
+
+Only enough for this test. If that is a hardcoded literal, leave it or
+triangulate: a second test with different inputs forces the general solution.
+
+```
+expect(add(2, 3)).toBe(5)     # minimal: return 5 passes
+expect(add(4, 6)).toBe(10)    # second case forces real addition
+```
+
+### 5. Confirm green
+
+Re-run the single test, then the suite; check the count, not just exit status.
+
+```
+pytest        npm t        cargo test        go test ./...
+```
+
+### 6. Keep the loop fast
+
+Prefer watch mode (`ptw`, `jest --watch`) to full-suite runs every cycle.
+
+```
+ptw -- -x -k <name>         # pytest-watcher; pytest-watch: ptw -x -k <name>
+npx jest --watch            # or: npx vitest (watch is the default)
+cargo watch -x test         # or: bacon test
+gotestsum --watch ./...     # go
+```
+
+### 7. Repeat per slice — and stop digging when stuck
+
+One seam, one test, one minimal implementation per cycle — a tracer
+bullet, not a plan written in advance (`tests.md`). Stuck after a few
+attempts? Revert to last green, re-derive the value, go smaller.
+
+```
+git restore <files>    # back to the last green state
+git stash              # or park the attempt entirely
+```
+
+## Common failure modes
+
+| Symptom | What's happening | Correction |
+|---|---|---|
+| Test breaks after a refactor, behavior unchanged | Implementation-coupled: mocks internal collaborators, tests private methods, or verifies through a side channel (`db.query` instead of the interface) | Test through the public seam (`Cart.checkout()`); delete assertions on internals |
+| Test can never fail | Tautological: the assertion recomputes the expected value the way the code does (`expect(add(a, b)).toBe(a + b)`) — or asserts nothing at all | Expected value from an independent source: a literal, worked example, or the spec — every test needs an assertion that can fail |
+| Every test hand-builds the same multi-field object; the arrange phase drowns the assertion | Fixture duplication: setup noise hides what the test specifies | Test data builder with valid defaults; override only what the test cares about (`tests.md`) |
+| Suite green, feature broken | Mock drift: a boundary mock returns, raises, or writes something the real dependency never would | Take mock behavior from a recorded response, docs, or a contract test (`mocking.md`) |
+| Many tests written first, then all implementation | Horizontal slicing: bulk tests verify imagined behavior and the shape of things | Vertical slices: one test → one implementation → repeat |
+| Runner reports `no tests ran` / `0 tests`, you proceed anyway | Vacuous green: the `-k` / `-t` / `-run` filter matched nothing | Check the reported count; fix the filter; never rely on `--passWithNoTests` |
+| Red fails in setup (`TypeError`), not on the assertion | Red for the wrong reason: a harness bug, not missing behavior | Fix the test until the failure is the assertion itself |
+| Test passes on retry, fails intermittently | Flaky: `sleep()`, wall-clock time, unseeded randomness, ordering, shared state | Inject a clock, seed randomness, poll — never `sleep()`; fix before continuing |
+| Green won't come after several attempts | Step too big, or the expected value is wrong | Revert to last green (`git restore`), re-derive the value, take a smaller step |
+| Mock asserted on call counts or order of an internal collaborator | Over-mocking: interaction testing inside your own code | Mock at system boundaries only; verify state through the seam (`mocking.md`) |
+
+## Done when
+
+- Every test seen red first, then green: `pytest -x -k <n>`,
+  `npm t -- -t <n>`, `cargo test <n>`, `go test -run <n>`
+- The `seam:` list confirmed by the user before the first test
+  (step 1's `catches:` / `misses:` notes)
+- Full suite green with the expected test count (`pytest`, `npm t`,
+  `cargo test`, `go test ./...`)
+- No test reaches past the seam: no `private` calls, no mock
+  call-count assertions, no side-channel `db.query`
+- No expected value is recomputed the way `add(a, b)` computes it —
+  all come from an independent source of truth
+- No `sleep()`, `Date.now()`, unseeded randomness, or order dependence
+- `tests.md` / `mocking.md` consulted; `GLOSSARY.md` / ADRs respected

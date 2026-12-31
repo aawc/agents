@@ -18,8 +18,8 @@ source of truth and no copy drift.
 | [`security-audit`](skills/security-audit/SKILL.md) | Audit a repo for leaked secrets before publishing (tree, full history, ignore rules) | Before any public push/release, adding config/key files, private→public visibility flips, GitHub push-protection or secret-scanning alerts, "did I just commit that?" moments |
 | [`github-pages-jekyll`](skills/github-pages-jekyll/SKILL.md) | Build and maintain a Jekyll site on GitHub Pages | Editing `_config.yml`/`Gemfile`/layouts/posts, local-vs-Pages build differences, `baseurl` problems, raw Markdown/Liquid output, missing posts |
 | [`pages-deploy-troubleshooting`](skills/pages-deploy-troubleshooting/SKILL.md) | Diagnose stale/out-of-sync Pages deploys | Site not updating after push, `gh-pages` drift vs. Actions deploys, failed deploy workflows, green-but-stale deploys, custom-domain 404s |
-| [`test-driven-development`](skills/test-driven-development/SKILL.md) | Build features and fix bugs test-first with the red → green loop | Building features or fixing bugs test-first, "red-green-refactor", writing integration tests, deciding what to mock |
-| [`using-git-worktrees`](skills/using-git-worktrees/SKILL.md) | Isolate feature work in a git worktree — native tools first, git fallback | Starting feature work that needs isolation, executing implementation plans, checking whether you're already in a worktree, picking a worktree directory |
+| [`test-driven-development`](skills/test-driven-development/SKILL.md) | Build features and fix bugs test-first with the red → green loop | Test-first requests, "red-green-refactor", choosing test seams, deciding what to mock, tests breaking on every refactor, suite green but feature broken |
+| [`using-git-worktrees`](skills/using-git-worktrees/SKILL.md) | Isolated workspaces: detect first, native tools before git worktree, safe cleanup | Feature work needing isolation, implementation plans, worktree/EnterWorktree mentions, second-branch builds, stale worktree metadata |
 
 ## Install
 
