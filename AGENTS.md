@@ -92,6 +92,7 @@ Zed agent skills; its contents will be published to GitHub.
 | `security-audit` | Pre-publication secret audit (tree + history) |
 | `github-pages-jekyll` | Jekyll builds on GitHub Pages (safe mode, `baseurl`) |
 | `pages-deploy-troubleshooting` | Stale/out-of-sync Pages deploys; one deploy mechanism |
+| `test-driven-development` | Test-first red → green loop; tests worth keeping |
 
 ## Validation checklist (before declaring done)
 

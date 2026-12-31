@@ -157,3 +157,25 @@ Decision, and Consequences.
   expertise, and history shows what changed and by how much.
   Trade-off: longer commit messages; scores add noise for readers
   who only want the diff.
+
+## D-010 — 2026-12-31T01:07Z — Add test-driven-development; first skill with supporting files
+
+- **Status:** Accepted
+- **Context:** The user added a sixth skill, `test-driven-development`
+  — the red → green loop as a reference that makes the loop produce
+  tests worth keeping (what a good test is, seams, anti-patterns,
+  rules of the loop). It ships two supporting files: `tests.md`
+  (good/bad test examples) and `mocking.md` (when and how to mock).
+  D-003 allowed single-file skills "for now" and required a decision
+  entry before adding supporting files.
+- **Decision:** Accept the skill with its supporting files. Pattern:
+  `SKILL.md` remains the trigger + principles + checklist entry
+  point that Zed loads and that `validate.sh`/`score.sh` judge;
+  supporting files hold extended examples, are linked from
+  `SKILL.md`, and are read on demand. `install.sh` already symlinks
+  the whole skill directory, so installs are unaffected.
+- **Consequences:** The skill format now allows per-skill supporting
+  files when a DECISIONS entry records why. Trade-off: the repo is
+  no longer strictly one-file-per-skill; the score still measures
+  only `SKILL.md`, so supporting files must stay optional reading,
+  not required steps.

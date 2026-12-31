@@ -8,10 +8,11 @@ every major decision with a timestamp.
 
 ## Goal
 
-Create the five agent skills the user asked for, in a form that can be
-published to a public GitHub repo, while keeping the skills themselves
-small, trigger-driven, and checklist-driven (each is a single `SKILL.md`
-with YAML frontmatter, triggers, and checklists).
+Create the agent skills the user asked for (five initially, D-002; a
+sixth added later, D-010), in a form that can be published to a public
+GitHub repo, while keeping the skills themselves small, trigger-driven,
+and checklist-driven (`SKILL.md` with YAML frontmatter, triggers, and
+checklists; some skills carry supporting files, D-010).
 
 ## Constraints and assumptions
 
@@ -46,7 +47,11 @@ agents/                       (repo root)
 │   ├── cloudflare-tunnel-dns/SKILL.md
 │   ├── security-audit/SKILL.md
 │   ├── github-pages-jekyll/SKILL.md
-│   └── pages-deploy-troubleshooting/SKILL.md
+│   ├── pages-deploy-troubleshooting/SKILL.md
+│   └── test-driven-development/   # first skill with supporting files
+│       ├── SKILL.md               # entry point Zed loads
+│       ├── mocking.md             # when/how to mock (linked from SKILL.md)
+│       └── tests.md               # good/bad test examples
 └── scripts/
     ├── install.sh            # symlink skills/ into a target skills dir
     └── validate.sh          # check SKILL.md frontmatter/name rules
@@ -73,6 +78,10 @@ elsewhere.
   (D-008); skill-changing commits carry before/after scores, and
   improvement passes use one domain-expert subagent per skill
   (D-009).
+- Skills may carry supporting files when a DECISIONS entry records
+  why (D-010); `SKILL.md` stays the entry point Zed loads, and
+  `install.sh` symlinks the whole skill directory so supporting
+  files install with it.
 
 ## Tooling
 

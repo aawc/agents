@@ -18,6 +18,7 @@ source of truth and no copy drift.
 | [`security-audit`](skills/security-audit/SKILL.md) | Audit a repo for leaked secrets before publishing (tree, full history, ignore rules) | Before any public push/release, adding config/key files, private→public visibility flips, GitHub push-protection or secret-scanning alerts, "did I just commit that?" moments |
 | [`github-pages-jekyll`](skills/github-pages-jekyll/SKILL.md) | Build and maintain a Jekyll site on GitHub Pages | Editing `_config.yml`/`Gemfile`/layouts/posts, local-vs-Pages build differences, `baseurl` problems, raw Markdown/Liquid output, missing posts |
 | [`pages-deploy-troubleshooting`](skills/pages-deploy-troubleshooting/SKILL.md) | Diagnose stale/out-of-sync Pages deploys | Site not updating after push, `gh-pages` drift vs. Actions deploys, failed deploy workflows, green-but-stale deploys, custom-domain 404s |
+| [`test-driven-development`](skills/test-driven-development/SKILL.md) | Build features and fix bugs test-first with the red → green loop | Building features or fixing bugs test-first, "red-green-refactor", writing integration tests, deciding what to mock |
 
 ## Install
 
@@ -82,7 +83,8 @@ points — tighten prose instead.
 ## Repository layout
 
 ```
-skills/<name>/SKILL.md   # the skills (canonical source)
+skills/<name>/SKILL.md   # the skills (canonical source; may include
+                         # supporting files, see DECISIONS.md D-010)
 scripts/install.sh       # symlink skills into a Zed skills directory
 scripts/validate.sh      # validate SKILL.md frontmatter
 scripts/score.sh         # score SKILL.md quality 0–100
