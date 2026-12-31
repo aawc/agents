@@ -15,7 +15,7 @@ source of truth and no copy drift.
 |---|---|---|
 | [`docker-compose-lifecycle`](skills/docker-compose-lifecycle/SKILL.md) | Manage Compose v2 stacks through their full lifecycle without configuration drift | Starting/stopping/rebuilding stacks, editing `compose.yml`/`.env`/`env_file:`, port/volume/service changes, `restart`-vs-recreate confusion, sibling-DNS and healthcheck symptoms, ghost stacks |
 | [`cloudflare-tunnel-dns`](skills/cloudflare-tunnel-dns/SKILL.md) | Manage Cloudflare Tunnel ingress rules and DNS routing | Adding/changing tunnel hostnames, CNAME routes to `*.cfargotunnel.com`, 502/1033/404 through a tunnel, connector health, `cloudflared` restarts, tunnel deletion |
-| [`security-audit`](skills/security-audit/SKILL.md) | Audit a repo for leaked secrets before publishing | Before any public push/release, adding config/key files, checking git history for secrets |
+| [`security-audit`](skills/security-audit/SKILL.md) | Audit a repo for leaked secrets before publishing (tree, full history, ignore rules) | Before any public push/release, adding config/key files, private→public visibility flips, GitHub push-protection or secret-scanning alerts, "did I just commit that?" moments |
 | [`github-pages-jekyll`](skills/github-pages-jekyll/SKILL.md) | Build and maintain a Jekyll site on GitHub Pages | Editing `_config.yml`/`Gemfile`/layouts/posts, local-vs-Pages build differences, `baseurl` problems |
 | [`pages-deploy-troubleshooting`](skills/pages-deploy-troubleshooting/SKILL.md) | Diagnose stale/out-of-sync Pages deploys | Site not updating after push, `gh-pages` drift vs. Actions deploys, failed deploy workflows |
 
