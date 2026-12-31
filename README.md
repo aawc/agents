@@ -13,7 +13,7 @@ source of truth and no copy drift.
 
 | Skill | Purpose | Triggers (summary) |
 |---|---|---|
-| [`docker-compose-lifecycle`](skills/docker-compose-lifecycle/SKILL.md) | Manage Compose stacks through their full lifecycle without configuration drift | Starting/stopping/rebuilding stacks, editing `compose.yml`/`.env`, port/volume changes, "config edit had no effect" |
+| [`docker-compose-lifecycle`](skills/docker-compose-lifecycle/SKILL.md) | Manage Compose v2 stacks through their full lifecycle without configuration drift | Starting/stopping/rebuilding stacks, editing `compose.yml`/`.env`/`env_file:`, port/volume/service changes, `restart`-vs-recreate confusion, sibling-DNS and healthcheck symptoms, ghost stacks |
 | [`cloudflare-tunnel-dns`](skills/cloudflare-tunnel-dns/SKILL.md) | Manage Cloudflare Tunnel ingress rules and DNS routing | Adding/changing tunnel hostnames, CNAME routes to `*.cfargotunnel.com`, 502/1033/404 through a tunnel |
 | [`security-audit`](skills/security-audit/SKILL.md) | Audit a repo for leaked secrets before publishing | Before any public push/release, adding config/key files, checking git history for secrets |
 | [`github-pages-jekyll`](skills/github-pages-jekyll/SKILL.md) | Build and maintain a Jekyll site on GitHub Pages | Editing `_config.yml`/`Gemfile`/layouts/posts, local-vs-Pages build differences, `baseurl` problems |

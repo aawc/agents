@@ -1,6 +1,6 @@
 ---
 name: docker-compose-lifecycle
-description: Manage Docker Compose services through their full lifecycle (inspect, validate, build, up, recreate, logs, down) without configuration drift. Use whenever starting, stopping, rebuilding, debugging, or changing a compose-based stack, editing compose.yml/.env, adding a service or port/volume, or when containers behave differently from the compose file.
+description: Manage Docker Compose v2 stacks through their full lifecycle (inspect, validate, build, up, recreate, logs, down) without configuration drift. Use whenever starting, stopping, rebuilding, or changing a compose-based stack, editing compose.yml/.env or env_file:, adding a service, port, or volume, or when running containers disagree with the compose file.
 ---
 
 # Docker Compose Lifecycle
@@ -15,6 +15,9 @@ and the operator's mental model quietly disagreeing with each other.
 - Adding/removing a service, port mapping, volume, network, or dependency
 - Symptoms: stale code served, port already in use, "I changed the config but
   nothing happened", orphaned containers, mystery containers not in the file
+- A container can't reach a sibling service via `localhost`
+- A dependency starts but isn't ready: healthcheck / startup-order trouble
+- Deciding between `restart`, `up -d`, and `--force-recreate` after a change
 
 ## Principles
 
@@ -24,9 +27,13 @@ and the operator's mental model quietly disagreeing with each other.
 2. **Inspect before you change.** Know what is actually running before acting.
 3. **Validate before you apply.** `docker compose config` renders the merged
    result — read it; it catches interpolation and merge surprises.
-4. **Destructive operations need explicit confirmation.** `down -v`, volume
-   removal, and image pruning delete data. Never run them unasked.
-5. **Pin what matters.** Pin image tags (not bare `latest`) for anything you
+4. **Recreate, don't restart.** `docker compose restart` relaunches the
+   existing containers with their old config; only `up -d` applies file
+   changes. Bind-mounted source is the one exception.
+5. **Destructive operations need explicit confirmation.** `down -v`, volume
+   removal, and image pruning delete data. Never run them unasked. Mark
+   volumes that must survive as `external: true`.
+6. **Pin what matters.** Pin image tags (not bare `latest`) for anything you
    depend on; record intentional floating tags in a comment.
 
 ## Checklist
@@ -35,9 +42,9 @@ and the operator's mental model quietly disagreeing with each other.
 
 ```sh
 docker compose ps -a                 # services, state, ports
-docker compose config                # fully merged/rendered configuration
+docker compose ls                    # every compose project on this host
 docker compose images                # images actually in use
-docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}'  # strays not in compose
+docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}'  # strays
 ```
 
 Note any container/volume/network that exists but is not in the compose file.
@@ -45,13 +52,20 @@ That gap *is* the drift — resolve it deliberately, don't ignore it.
 
 ### 2. Check inputs
 
+```sh
+grep -n '\${' compose.yml            # every interpolation site to satisfy
+git check-ignore .env                # exit 0 = .env stays out of git
+```
+
 - `.env` exists locally (never commit it; keep `.env.example` committed with
   every variable the compose file references, values blank or placeholder).
-- Every `${VAR}` in the compose file is defined or has a sane `:-default`.
-- No secrets hardcoded in the compose file; pass them via `.env` or
-  `secrets:` / `env_file:`.
+- Every `${VAR}` above is defined or has a `:-default`; use `${VAR:?msg}`
+  for must-haves so they fail at `config` time, not at runtime.
+- No secrets hardcoded in the compose file — pass them via `.env` or
+  `secrets:` / `env_file:`. `.env` only fills `${VAR}` at render time;
+  `environment:` / `env_file:` are what inject variables into containers.
 - Ports, volume names, and service names don't collide with other stacks on
-  the same host (`docker compose ps` in sibling projects, `ss -tlnp`).
+  the same host (`docker compose ls`, `ss -tlnp`).
 
 ### 3. Validate
 
@@ -63,57 +77,72 @@ docker compose config                # eyeball the rendered result
 Fix warnings (obsolete `version:`, unset variables, duplicate keys) now,
 not after a failed `up`.
 
-### 4. Apply the smallest change that works
+### 4. Build or pull what changed
 
 ```sh
-docker compose pull                  # only if images are meant to float
+docker compose pull                  # only if image tags are meant to float
 docker compose build                 # only services with build:
+docker compose up -d --build <svc>   # rebuild + recreate in one step
+docker compose build --no-cache <svc>  # last resort: the cache is lying
+```
+
+`build` alone does not recreate containers — `up -d` still applies it.
+
+### 5. Apply the smallest change that works
+
+```sh
 docker compose up -d                 # create/recreate what changed
-docker compose up -d --remove-orphans  # only after confirming orphans are dead weight
+docker compose up -d --no-deps <svc>  # one service, dependencies untouched
+docker compose up -d --force-recreate <svc>  # recreate despite no diff
+docker compose up -d --remove-orphans  # only after confirming orphans
 ```
 
-Prefer `up -d <service>` for a single-service change over recreating the
-whole stack. Remember: editing `compose.yml` does **not** restart running
-containers — a recreate (`up -d`) is required, and bind-mounted source edits
-are the exception, not the rule.
+Prefer `up -d <svc>` for a single-service change over recreating the stack.
 
-### 5. Verify
+### 6. Verify
 
 ```sh
+docker compose up -d --wait          # block until running/healthy
 docker compose ps                    # all services up, ports as expected
-docker compose logs --tail=100 <service>
-docker compose exec <service> <healthcheck-or-probe>   # e.g. curl, wget, pg_isready
-curl -fsS http://localhost:<published-port>/           # from the host, as a user would
+docker compose logs --tail=100 <svc>
+docker compose exec <svc> <probe>    # e.g. curl, wget, pg_isready
+curl -fsS http://localhost:<published-port>/   # from the host, as a user
 ```
 
-Check healthchecks (`docker compose ps` shows `(healthy)`), restart loops
-(`docker compose ps` + logs), and that the published port actually answers.
+`--wait` exits non-zero if health never passes. `docker compose ps` shows
+`(healthy)`; chase restart loops with `logs` before declaring victory.
 
-### 6. Stop / clean up
+### 7. Stop / clean up
 
 ```sh
-docker compose down                  # stop + remove containers/networks, keep volumes
-docker compose down -v               # ALSO deletes volumes — data loss, confirm first
+docker compose down                  # remove containers/networks, keep volumes
+docker compose down -v               # ALSO deletes volumes — confirm first
 ```
 
-State explicitly which form you ran and whether volumes survived.
+`down -v` also removes anonymous volumes; `external: true` volumes survive
+it. State explicitly which form you ran and whether volumes survived.
 
 ## Common failure modes
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Config edit has no effect | Running container predates the edit | `docker compose up -d <service>` to recreate |
-| Port already allocated | Stray container or another stack owns the port | `docker ps` / `ss -tlnp`; remove the stray deliberately |
-| Service serves old code | Image not rebuilt, or code baked into image not bind-mounted | `docker compose build <service>` then `up -d` |
-| Orphan warnings | Service removed/renamed in file, container left behind | Confirm it's dead weight, then `--remove-orphans` |
-| Works after `down -v`, breaks after | State lived only in a volume / `.env` mismatch | Fix the file or `.env`; don't paper over with volume deletion |
-| Variable empty in container | `.env` not where Compose was invoked from, or unset var | Run from the compose file's directory; check `docker compose config` |
+| Config edit has no effect | Container predates the edit; `restart` won't apply it | `docker compose up -d <svc>` to recreate |
+| Port already allocated | Stray container or another stack owns the port | `docker ps`, `ss -tlnp`; remove the stray deliberately |
+| Service serves old code | Image not rebuilt, or code baked in, not bind-mounted | `docker compose up -d --build <svc>` |
+| Orphan warnings | Service removed/renamed, container left behind | Confirm dead weight, then `--remove-orphans` |
+| Works after `down -v`, breaks after | State lived only in a volume / `.env` mismatch | Fix the file or `.env`; don't paper over with deletion |
+| Variable empty or wrong in container | Unset at interpolation, never injected, or shadowed by an exported shell var | Compare `docker compose config`; add `environment:` / `env_file:` |
+| App can't reach sibling via `localhost` | `localhost` inside a container is that container | Call siblings by service name: `http://db:5432` |
+| Dependency not ready at boot | `depends_on` short form orders start, not readiness | Healthcheck on the dep + `condition: service_healthy` |
+| Same stack running twice; ghost owns the port | Different project name — another directory or `-p` | `docker compose ls`; `docker compose -p <name> down` the stale one |
+| Updated image never arrives | `up -d` reuses the local tag; it never pulls | `docker compose pull <svc>` then `up -d`, or `pull_policy: always` |
 
 ## Done when
 
 - `docker compose config` renders cleanly and matches intent
-- `docker compose ps` shows every service up/healthy with expected ports
-- The service answers on its published port (verified, not assumed)
-- No unexplained stray containers remain, and any destructive step taken
-  (volumes removed, orphans pruned) was confirmed and reported
-- `.env.example` is updated if new variables were introduced
+- `docker compose ps` shows every service up/healthy on expected ports
+- The published port answers from the host (`curl -fsS localhost:<port>/`)
+- Siblings reach each other by service name, not `localhost`
+- `docker ps` shows no containers this project can't account for
+- Any destructive step (`down -v`, `--remove-orphans`) was confirmed and reported
+- `.env.example` updated if variables were added, removed, or renamed
