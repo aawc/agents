@@ -1,130 +1,149 @@
 ---
 name: pages-deploy-troubleshooting
-description: Diagnose GitHub Pages deployments that are stale, out of sync, or failing — especially gh-pages branch drift versus Actions-based deploys. Use whenever Pages does not update after a push, the live site differs from the source branch, a deploy workflow fails, or 404/stale-content appears after a Jekyll build, to establish the single source of truth and resync safely.
+description: Diagnose GitHub Pages deployments that are stale, out of sync, or failing — especially gh-pages branch drift versus Actions-based deploys. Use whenever Pages does not update after a push, the live site differs from the source branch, a deploy workflow fails (permissions, artifact errors), 404s/stale content appears after a build, or a custom domain serves the wrong thing — to establish the single source of truth and resync safely.
 ---
 
 # Pages Deploy Troubleshooting
 
-The recurring failure this skill exists to prevent: **two deploy mechanisms
-fighting over one site.** A `gh-pages` branch being published directly *and*
-an Actions workflow deploying the same site will overwrite each other —
-whoever deployed last wins, and the live site looks randomly stale. Diagnose
-the mechanism before touching anything.
+The failure this skill prevents: **two deploy mechanisms fighting
+over one site** — a published `gh-pages` branch *and* an Actions
+workflow each deploying it. Diagnose the mechanism first.
 
 ## When to use
 
 - Push succeeded but the live site didn't change (or changed backwards)
-- `gh-pages` branch content differs from what the source branch builds
+- `gh-pages` content differs from what the source branch builds
 - Pages deploy (branch build or Actions run) fails or is stuck
 - 404s, stale CSS/JS, or old posts served after a deploy
+- Workflow is green but the site shows old or empty content
+- Custom domain 404s or serves the wrong site; `github.io` URL differs
+- Settings → Pages shows an error banner or "DNS check in progress"
 
 ## Principle: one source of truth
 
 A Pages site has exactly **one** deploy mechanism:
 
-1. **Branch publishing:** Pages builds/serves a branch (`main` or `gh-pages`)
-   directly. No workflow. Hand-pushed commits to `gh-pages` are "real" here.
-2. **Actions publishing:** a workflow (`actions/deploy-pages`) builds and
-   deploys an artifact. The `gh-pages` branch, if it exists, is a leftover
-   or a mirror — hand edits to it will be overwritten on the next deploy.
+1. **Branch publishing:** Pages builds a branch (`main` or `gh-pages`)
+   directly. No workflow. Hand-pushed commits to `gh-pages` are "real".
+2. **Actions publishing:** a workflow (`actions/deploy-pages`) deploys
+   an artifact. Any `gh-pages` branch is a leftover — hand edits to it
+   are overwritten on the next deploy.
 
-Never run both. Never hand-edit the output branch of an Actions deploy.
-State which mechanism is authoritative before making any fix.
+Never run both; never hand-edit an Actions deploy's output branch.
 
 ## Checklist
 
 ### 1. Identify the deploy mechanism
 
 ```sh
-gh api repos/{owner}/{repo}/pages --jq '{status, source: .source, build_type}' 2>/dev/null
-# source.branch / source.path  => branch publishing
-# build_type == "workflow"     => Actions publishing
-ls .github/workflows/ | grep -i pages        # deploy-pages workflow present?
-gh run list --limit 5                        # recent workflow runs + conclusions
+gh api repos/{owner}/{repo}/pages --jq '{build_type, source, status, cname, https_enforced}'
+# "workflow" => Actions, "legacy" => branch; 404 => Pages off/no access
+grep -rl 'actions/deploy-pages' .github/workflows/
+gh run list --limit 5                          # recent runs + conclusions
 ```
 
-Also check Settings → Pages in the UI if `gh` is unavailable. Record:
-mechanism, source branch/path, and last successful deploy time.
+If `gh` is unavailable, Settings → Pages shows the same facts.
 
-### 2. Compare source vs. live
+### 2. Check the last deploy's outcome
+
+```sh
+gh run view <id> --log-failed                  # Actions mode: why it failed
+gh run cancel <id> && gh run rerun <id>        # stuck run: cancel, retry
+gh api repos/{owner}/{repo}/pages/builds/latest --jq '{status, commit, error}'
+gh api -X POST repos/{owner}/{repo}/pages/builds   # branch mode: request a build
+```
+
+A branch-build `status: "errored"` leaves the *previous* version live
+— it looks exactly like "my push did nothing". For Jekyll build errors
+(gems, safe mode, `Gemfile.lock`), see `github-pages-jekyll`.
+
+### 3. Compare source vs. live
 
 ```sh
 git fetch origin
 git ls-tree -r --name-only origin/main | sort > /tmp/src.txt
 git ls-tree -r --name-only origin/gh-pages 2>/dev/null | sort > /tmp/pages.txt
-diff /tmp/src.txt /tmp/pages.txt             # structural drift (branch mode)
-curl -sI https://<owner>.github.io/<repo>/  # live status + cache headers
-curl -s https://<owner>.github.io/<repo>/ | head -50   # what is actually served?
+diff /tmp/src.txt /tmp/pages.txt                # structural drift (branch mode)
+curl -sI https://<owner>.github.io/<repo>/      # what is served right now?
 ```
 
 For Jekyll sites, compare against a local `bundle exec jekyll build`
-output (see `github-pages-jekyll`) — the live site should match `_site/`,
-not the raw source tree.
+output — live should match `_site/`, not the raw source tree.
 
-### 3. Check the last deploy
-
-- **Actions mode:** `gh run view <id> --log-failed`. Usual culprits: Ruby/
-  gem resolution failure, safe-mode plugin error, missing `Gemfile.lock`,
-  wrong `baseurl` for the artifact path.
-- **Branch mode:** Pages build failures surface as a failed commit status
-  or a Pages error banner; check the commit's checks and the repo's Pages
-  status. A broken build leaves the *previous* version live — which looks
-  exactly like "my push did nothing".
-
-### 4. Resync — according to the mechanism
-
-**Actions mode (preferred fix):** delete or ignore the stale `gh-pages`
-branch so nobody hand-edits it again, fix the workflow/build error, and
-re-run the deploy (`gh run rerun <id>` or push an empty commit to trigger).
-The artifact from the workflow is the only thing that should reach Pages.
-
-**Branch mode (`gh-pages` publishing):** rebuild from source and push the
-*built output* to `gh-pages` in one deliberate sync:
+### 4. Inspect what Pages actually received (Actions mode)
 
 ```sh
-bundle exec jekyll build                     # or the site's build command
+gh run download <id> --name github-pages --dir /tmp/pages-artifact
+mkdir -p /tmp/pages-site && tar -xf /tmp/pages-artifact/artifact.tar -C /tmp/pages-site
+diff -r /tmp/pages-site _site                   # deployed artifact vs. local build
+```
+
+A green deploy of a stale artifact (wrong `upload-pages-artifact`
+`path:`, or racing deploy runs) explains "green deploy, site unchanged".
+
+### 5. Resync — Actions mode
+
+Fix the error and redeploy; delete the stale `gh-pages` branch so
+nobody hand-edits it again:
+
+```sh
+gh run rerun <id>                              # or retrigger via a new push
+git push origin --delete gh-pages
+```
+
+Prevent recurrence: `concurrency: group: pages` + `cancel-in-progress:
+true` (no racing deploys), `permissions: pages: write, id-token: write`.
+
+### 6. Resync — branch mode (`gh-pages` publishing)
+
+Push the *built output* in one deliberate sync — after confirming
+`gh-pages` holds no hand-made commits worth keeping (else stop and ask).
+
+```sh
+bundle exec jekyll build                         # or the site's build command
 git -C _site init && git -C _site add -A
 git -C _site commit -m "Sync gh-pages from main <short-sha>"
+git -C _site remote add origin https://github.com/<owner>/<repo>.git
+git -C _site fetch origin gh-pages               # lease baseline (skip if new)
 git -C _site push --force-with-lease origin HEAD:gh-pages
 ```
 
-Use `--force-with-lease` (never bare `--force`) and only after confirming
-`gh-pages` holds no hand-made commits worth keeping. If it does, stop and
-ask — force-pushing over them destroys work.
+`--force-with-lease` needs the remote-tracking ref the fetch creates;
+never bare `--force`. Keep `CNAME` and `.nojekyll` in the build output.
 
-**Either mode:** after resync, purge confusion, not just cache: hard-refresh
-(`curl -H 'Cache-Control: no-cache'`), check CDN/edge caching delay
-(Pages propagation is usually minutes), and verify a *changed* asset URL or
-content marker actually appears live.
-
-### 5. Verify live, from outside
+### 7. Verify live, from outside
 
 ```sh
-curl -sI https://<site>/                     # 200, expected content-type
-curl -s https://<site>/ | grep -F '<new-content-marker>'
-curl -sI https://<site>/<asset>              # CSS/JS/images 200, not 404
-dig +short <custom-domain>                   # if a CNAME/custom domain is involved
+curl -sIL https://<owner>.github.io/<repo>/      # follows redirect to custom domain
+curl -s "https://<site>/?v=$(date +%s)" | grep -F '<new-content-marker>'
+curl -sI https://<site>/<asset> | grep -iE 'HTTP/|cache-control|age|x-cache'
+gh api repos/{owner}/{repo}/pages --jq .status   # "built" once the deploy lands
+dig +short <custom-domain>                        # apex: four 185.199.x.153 A records
+dig +short www.<custom-domain>                    # subdomain: CNAME <owner>.github.io
 ```
 
-Verify the specific thing that was stale — not just that the homepage loads.
+Verify the specific stale thing, not just the homepage. `x-cache: HIT`
++ `age` near 600 means edge cache — HTML caches ~10 min; bust or wait.
 
 ## Common failure modes
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Push to `main`, site unchanged | Actions deploy failed; old artifact still live | Fix workflow error, rerun |
-| Site reverts to older version | Stale `gh-pages` branch published over newer Actions deploy (or vice versa) | Pick one mechanism; remove/ignore the other |
+| Push to `main`, site unchanged | Actions deploy failed; old artifact still live | Fix the error, `gh run rerun <id>` |
+| Site reverts to older version | Two mechanisms fighting, or two deploy runs racing | Pick one; add `concurrency: group: pages` |
 | Hand edit on `gh-pages` vanishes | Actions deploy overwrote it | Edit source branch, redeploy via workflow |
+| `deploy-pages` fails with 403 | Workflow missing `permissions: pages: write, id-token: write` | Add the `permissions` block to the job |
+| Deploy green, site old/empty | Artifact built from wrong `path:`, or stale | Inspect the `github-pages` artifact (step 4) |
 | Build succeeds, 404 on subpaths | `baseurl` wrong for project site | Set `baseurl: /<repo>`; use `relative_url` |
-| Old CSS/JS served | Browser/CDN cache of unchanged asset URLs | Fingerprint assets or hard-refresh to verify |
-| Custom domain 404s | DNS/CNAME mismatch after resync | Check `CNAME` file in built output + `dig` |
+| 404s under `_next/` or any `_dir` | Branch publish ran Jekyll; missing `.nojekyll` | Add empty `.nojekyll` to the published root |
+| Old CSS/JS served | Browser/CDN cache of unchanged asset URLs | Fingerprint assets; check `age`/`x-cache` first |
+| Custom domain 404s | DNS not pointing at Pages, or `CNAME` file missing from published root | `dig`; keep `CNAME` in branch/artifact root |
 
 ## Done when
 
-- Deploy mechanism (branch vs. Actions) identified and stated
-- The losing/stale mechanism removed or explicitly ignored, so the fight
-  can't recur
-- Source, built output, and live site compared — drift named precisely
-- Resync done by the mechanism-appropriate method (`--force-with-lease`
-  only, with confirmation, for branch syncs)
-- Live URL verified from outside with the previously-stale content present
+- Mechanism identified via `gh api repos/{owner}/{repo}/pages --jq .build_type`
+- Losing mechanism removed or ignored: `git push origin --delete gh-pages`
+- Drift named: source vs `_site/` vs live (`diff -r /tmp/pages-site _site`)
+- Resync was mechanism-appropriate; branch sync used `--force-with-lease` only
+- Live verified from outside: `curl -sIL` 200 + the stale marker present
+- Cache ruled out: `age`/`x-cache` checked or `?v=$(date +%s)` fetch shows new
