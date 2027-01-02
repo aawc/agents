@@ -1,6 +1,6 @@
 ---
 name: security-audit
-description: Audit a repository (especially one headed for a public GitHub repo) for leaked secrets across 3 surfaces: working tree, full git history (--all refs, reflogs, unreachable blobs), and .gitignore coverage. Use before any public push/release, when adding .env/keys/tokens/config files, after copying files from private systems, or whenever a secret may have been committed — rotate first, then remove, rewrite history only if unpublished.
+description: Audit a repository (especially one headed for a public GitHub repo) for leaked secrets across 3 surfaces — working tree, full git history (--all refs, reflogs, unreachable blobs), and .gitignore coverage. Use before any public push/release, when adding .env/keys/tokens/config files, after copying files from private systems, or whenever a secret may have been committed — rotate first, then remove, rewrite history only if unpublished.
 ---
 
 # Security Audit
