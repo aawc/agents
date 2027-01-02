@@ -9,6 +9,28 @@ Decision, and Consequences.
 
 ---
 
+## D-013 — 2027-01-02T07:36Z — Skills are harness-agnostic; descriptions are the auto-activation signal
+
+- **Status:** Accepted
+- **Context:** The user asked that (1) the skills not be Zed-only —
+  other harnesses should be able to use them — and (2) the harness,
+  not the user, decide when a skill is relevant and load it
+  automatically. Separately, a strict YAML loader rejected the
+  security-audit description ("Invalid YAML frontmatter"): a
+  colon-space inside a plain scalar, which validate.sh had never
+  checked.
+- **Decision:** Skills are written harness-agnostic: no Zed-only
+  mechanics; harness-native tools appear only as labeled examples
+  (e.g. Zed's EnterWorktree). The `description` frontmatter is the
+  activation contract — trigger-rich, valid YAML (no colon-space
+  in the value; validate.sh now enforces this), matched by the
+  harness automatically; users never invoke skills by hand.
+- **Consequences:** Any harness that reads `SKILL.md` files can use
+  the collection, and auto-activation works because descriptions
+  are explicit trigger lists (the score's description dimension
+  already measures this). Trade-off: Zed-specific conveniences are
+  softened to examples.
+
 ## D-012 — 2026-12-31T02:14Z — Decision log runs newest-first
 
 - **Status:** Accepted

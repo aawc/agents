@@ -1,13 +1,20 @@
 # Agent Skills
 
-A small, public collection of [Zed](https://zed.dev) agent skills —
-reusable `SKILL.md` instruction sets that an agent loads on demand when
-a task matches a skill's triggers. Each skill is a single `SKILL.md`
-with YAML frontmatter, trigger conditions, and a checklist.
+A small, public collection of agent skills — reusable `SKILL.md`
+instruction sets that a harness loads on demand when a task matches a
+skill's triggers. They work with [Zed](https://zed.dev) and any other
+harness that reads the `SKILL.md` convention. Each skill is a single
+`SKILL.md` with YAML frontmatter, trigger conditions, and a checklist.
 
 The canonical copy of every skill lives in this repo under `skills/`.
 Installing is done by symlink (see below), so there is exactly one
 source of truth and no copy drift.
+
+You never invoke a skill by hand: the harness reads each skill's
+`description` and loads the skill automatically when your task matches
+its triggers. Descriptions are therefore written as explicit trigger
+lists, and they must stay valid YAML (no colon-space inside the value —
+`scripts/validate.sh` enforces this).
 
 ## Skills
 
@@ -23,10 +30,11 @@ source of truth and no copy drift.
 
 ## Install
 
-Skills are discovered by Zed from `~/.agents/skills/<name>/SKILL.md`
-(global) or `<project>/.agents/skills/<name>/SKILL.md` (project-local).
-This repo's `skills/` directory is the canonical source; install by
-symlinking:
+Skills are discovered from `~/.agents/skills/<name>/SKILL.md` (global)
+or `<project>/.agents/skills/<name>/SKILL.md` (project-local) by Zed
+and other harnesses that support the convention. This repo's `skills/`
+directory is the canonical source; install by symlinking — any
+harness's skills directory works as a target:
 
 ```sh
 # Global: available in every project

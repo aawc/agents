@@ -2,7 +2,8 @@
 
 This file tells any agent (Zed or otherwise) how to work in this
 repository. Read it before editing. The repo is a public collection of
-Zed agent skills; its contents will be published to GitHub.
+agent skills, usable by any harness that reads the `SKILL.md`
+convention; its contents will be published to GitHub.
 
 ## What this repo is
 
@@ -33,7 +34,9 @@ Zed agent skills; its contents will be published to GitHub.
    - `name`: matches the directory name exactly,
      `^[a-z0-9]+(-[a-z0-9]+)*$`, 1–64 chars.
    - `description`: 1–1024 chars, specific and actionable — it is the
-     signal the agent uses to decide whether to load the skill.
+     signal the agent uses to decide whether to load the skill. It
+     must also be valid YAML: no `: ` (colon-space) inside the value —
+     `scripts/validate.sh` enforces this.
    Run `scripts/validate.sh` after any skill edit; do not commit on
    validation failure.
 4. **Keep the four docs in sync.** `README.md`, `DESIGN.md`,
@@ -49,7 +52,9 @@ Zed agent skills; its contents will be published to GitHub.
 6. **Small skills.** A skill is triggers + principles + checklist +
    failure modes + done criteria in one `SKILL.md`. Prefer concrete
    commands and file paths over prose. If a skill needs supporting
-   files, record the decision in `DECISIONS.md` first.
+   files, record the decision in `DECISIONS.md` first. Skills are
+   harness-agnostic (D-013): no Zed-only mechanics; harness-native
+   tools appear only as labeled examples.
 7. **Measure every skill change.** Run `scripts/score.sh` before and
    after any skill edit; put the before/after totals in the commit
    body. Never commit a score decrease without an explicit

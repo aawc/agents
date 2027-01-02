@@ -13,7 +13,8 @@ added to over time — D-010, D-011), in a form that can be published
 to a public GitHub repo, while keeping the skills themselves small,
 trigger-driven, and checklist-driven (`SKILL.md` with YAML
 frontmatter, triggers, and checklists; some skills carry supporting
-files, D-010).
+files, D-010) — and harness-agnostic, with the `description` as the
+auto-activation signal (D-013).
 
 ## Constraints and assumptions
 
@@ -23,9 +24,10 @@ files, D-010).
 2. The skills were previously available as global skills in
    `~/.agents/skills/`. Since the repo itself will be published, the
    canonical copy lives in this repo (`agents/skills/<name>/SKILL.md`).
-3. Zed discovers skills from `~/.agents/skills/<name>/SKILL.md` or
-   `<project>/.agents/skills/<name>/SKILL.md`. The repo must therefore
-   be installable into one of those locations.
+3. Harnesses discover skills from `~/.agents/skills/<name>/SKILL.md`
+   or `<project>/.agents/skills/<name>/SKILL.md` — Zed and others
+   that support the convention (D-013). The repo must therefore be
+   installable into whichever location the harness reads.
 4. The user asked for "A/C in repo skills/, B in ~/.agents/skills/" — but
    also said the repo contents will be posted to a public GitHub repo.
    Copying the skills into `~/.agents/skills/` would create two sources
@@ -84,6 +86,9 @@ elsewhere.
   why (D-010); `SKILL.md` stays the entry point Zed loads, and
   `install.sh` symlinks the whole skill directory so supporting
   files install with it.
+- Skills are harness-agnostic: no Zed-only mechanics, harness-native
+  tools only as labeled examples; the `description` is the
+  auto-activation signal and must be valid YAML (D-013).
 
 ## Tooling
 
