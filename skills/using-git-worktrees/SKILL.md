@@ -1,6 +1,6 @@
 ---
 name: using-git-worktrees
-description: Use when starting feature work that needs isolation from the current workspace, before executing an implementation plan, or when instructions mention a worktree — detects existing isolation via GIT_DIR vs GIT_COMMON_DIR, prefers native tools (EnterWorktree), falls back to git worktree add under .worktrees/, and honors the 1-branch-per-worktree rule.
+description: Use when starting feature work that needs isolation from the current workspace, before executing an implementation plan, or when instructions mention a worktree — detects existing isolation via GIT_DIR vs GIT_COMMON_DIR, prefers the harness's native worktree tools (e.g. Zed's EnterWorktree), falls back to git worktree add under .worktrees/, and honors the 1-branch-per-worktree rule.
 ---
 
 # Using Git Worktrees
@@ -11,7 +11,8 @@ description: Use when starting feature work that needs isolation from the curren
 - Before executing an implementation plan that touches many files.
 - The user or your instructions say `worktree` or "isolated workspace".
 - You must build or test a second branch while the first stays checked out.
-- A harness tool offers isolation: `EnterWorktree`, `create_worktree`, `--worktree`.
+- Your harness offers native isolation (Zed: `EnterWorktree`,
+  `create_worktree`; elsewhere: `/worktree` commands, `--worktree` flags).
 - You suspect the harness already placed you in a worktree.
 - A plan spans several repos: matching worktree in each, same name.
 
@@ -55,7 +56,8 @@ git rev-parse --show-superproject-working-tree 2>/dev/null
   current branch."
 - Declined: work in place, skip to step 5; never run `git worktree add` unasked.
 ### 3. Create with the native tool (preferred)
-- Use `EnterWorktree`, `create_worktree`, a `/worktree` command, or a
+- Use your harness's native tool — Zed's `EnterWorktree` or
+  `create_worktree`, another harness's `/worktree` command or
   `--worktree` flag; pass `<START_HEAD>` if it takes a base ref. Work
   in the new path — some tools move you there, others just return it.
 - Skip the check if `START_HEAD` is `unborn`; otherwise verify the base:
