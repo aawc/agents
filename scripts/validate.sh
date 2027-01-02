@@ -1,8 +1,11 @@
 #!/bin/sh
-# Validate every skills/<name>/SKILL.md against the Zed skill format:
+# Validate every skills/<name>/SKILL.md against the SKILL.md format
+# (used by Zed and other harnesses):
 #   - file starts with YAML frontmatter between --- delimiters
 #   - name matches the directory name, ^[a-z0-9]+(-[a-z0-9]+)*$, 1-64 chars
 #   - description present, 1-1024 chars
+#   - description value contains no ": " (colon-space) — invalid in a
+#     YAML plain scalar; strict loaders reject the whole skill
 # Exits non-zero if any skill fails. Run before committing skill changes.
 set -u
 
@@ -46,6 +49,12 @@ for skill_md in "$src_root"/*/SKILL.md; do
     elif [ "$desc_len" -gt 1024 ]; then
         errors="$errors description-too-long($desc_len)"
     fi
+
+    # A colon-space inside the value breaks YAML plain scalars: strict
+    # loaders reject the whole skill ("Invalid YAML frontmatter").
+    case "$description" in
+        *": "*) errors="$errors description-contains-colon-space" ;;
+    esac
 
     if [ -n "$errors" ]; then
         echo "FAIL $dir_name:$errors"
